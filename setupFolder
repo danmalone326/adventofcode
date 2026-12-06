@@ -1,20 +1,59 @@
 #!/bin/bash
 
-scriptDir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+scriptDir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+yearMonthPattern='^[0-9]{4}/(0[1-9]|1[0-2])$'
 
-echo $scriptDir
+usage() {
+    echo "Usage: $0 YYYY/MM" >&2
+    echo "       Or run without an argument from an empty YYYY/MM directory." >&2
+    exit 1
+}
 
-echo $1
+if [[ $# -eq 1 ]]; then
+    # Use the supplied argument.
+    yearMonth="$1"
 
-newPath=$scriptDir/$1
+elif [[ $# -eq 0 ]]; then
+    # Find the current directory's path relative to the script directory.
+    currentDir="$(pwd -P)"
 
-echo $newPath
+    if [[ "$currentDir" != "$scriptDir/"* ]]; then
+        usage
+    fi
 
-mkdir -p $newPath
+    yearMonth="${currentDir#"$scriptDir/"}"
 
-if [ ! -e $newPath/part1 ]; then
-    cp $scriptDir/partTemplate $newPath/part1
+    # Include hidden files when checking whether the directory is empty.
+    shopt -s nullglob dotglob
+    entries=("$currentDir"/*)
+    shopt -u nullglob dotglob
+
+    if (( ${#entries[@]} != 0 )); then
+        usage
+    fi
+
+else
+    usage
 fi
-touch $newPath/testInput
-touch $newPath/input
-touch $newPath/notes.txt
+
+# Validate either the supplied argument or the relative directory.
+if [[ ! "$yearMonth" =~ $yearMonthPattern ]]; then
+    usage
+fi
+
+echo "$scriptDir"
+echo "$yearMonth"
+
+newPath="$scriptDir/$yearMonth"
+
+echo "$newPath"
+
+mkdir -p "$newPath"
+
+if [[ ! -e "$newPath/part1" ]]; then
+    cp "$scriptDir/partTemplate" "$newPath/part1"
+fi
+
+touch "$newPath/testInput"
+touch "$newPath/input"
+touch "$newPath/notes.txt"
